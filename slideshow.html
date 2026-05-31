@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chloe's Bali Quiz!</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Comic Sans MS', 'Chalkboard SE', cursive;
+            background: linear-gradient(135deg, #74ebd5 0%, #ACB6E5 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .slideshow {
+            width: 95vw;
+            height: 94vh;
+            max-width: 1200px;
+            background: white;
+            border-radius: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .slide {
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            display: flex;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+            pointer-events: none;
+        }
+
+        .slide.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        /* Title slide */
+        .slide.title-slide {
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 50%, #ffd452 100%);
+            text-align: center;
+            padding: 30px;
+        }
+
+        .title-slide h1 {
+            font-size: 4rem;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            margin-bottom: 10px;
+        }
+
+        .title-slide h2 {
+            font-size: 2rem;
+            color: #fff8dc;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+            margin-bottom: 15px;
+        }
+
+        .title-slide .subtitle {
+            font-size: 1.3rem;
+            color: white;
+            opacity: 0.9;
+            margin-bottom: 30px;
+        }
+
+        .title-slide .palm {
+            font-size: 4rem;
+            margin: 10px 0;
+        }
+
+        .start-btn {
+            padding: 18px 50px;
+            font-size: 1.6rem;
+            font-family: inherit;
+            background: white;
+            color: #e91e63;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+            font-weight: bold;
+        }
+
+        .start-btn:hover {
+            transform: scale(1.08);
+        }
+
+        /* Quiz slides - split layout */
+        .slide.quiz-slide {
+            flex-direction: row;
+        }
+
+        .photo-side {
+            width: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+            background: linear-gradient(180deg, #fff9e6 0%, #ffe4b5 100%);
+        }
+
+        .photo-side img {
+            max-height: 80vh;
+            max-width: 100%;
+            border-radius: 18px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+            object-fit: contain;
+            border: 5px solid white;
+        }
+
+        .question-side {
+            width: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 35px;
+            background: linear-gradient(180deg, #e8f5e9 0%, #c8e6c9 100%);
+        }
+
+        .question-number {
+            font-size: 1rem;
+            color: #7b1fa2;
+            margin-bottom: 10px;
+            background: rgba(255,255,255,0.7);
+            padding: 5px 15px;
+            border-radius: 20px;
+        }
+
+        .question-text {
+            font-size: 1.6rem;
+            color: #1a237e;
+            text-align: center;
+            margin-bottom: 30px;
+            line-height: 1.4;
+            padding: 0 10px;
+        }
+
+        .answers {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            width: 100%;
+            max-width: 380px;
+        }
+
+        .answer-btn {
+            padding: 16px 24px;
+            font-size: 1.25rem;
+            font-family: inherit;
+            background: white;
+            color: #333;
+            border: 3px solid #e0e0e0;
+            border-radius: 16px;
+            cursor: pointer;
+            transition: transform 0.15s, border-color 0.15s, background 0.3s;
+            text-align: left;
+        }
+
+        .answer-btn:hover:not(.disabled) {
+            transform: scale(1.03);
+            border-color: #7c4dff;
+        }
+
+        .answer-btn.correct {
+            background: #a5d6a7;
+            border-color: #2e7d32;
+            color: #1b5e20;
+        }
+
+        .answer-btn.wrong {
+            background: #ef9a9a;
+            border-color: #c62828;
+            color: #b71c1c;
+        }
+
+        .answer-btn.disabled {
+            cursor: default;
+            opacity: 0.7;
+        }
+
+        .answer-btn.disabled.show-correct {
+            background: #a5d6a7;
+            border-color: #2e7d32;
+            opacity: 1;
+        }
+
+        .feedback {
+            margin-top: 22px;
+            font-size: 1.4rem;
+            font-weight: bold;
+            min-height: 40px;
+            text-align: center;
+        }
+
+        .feedback.correct-feedback { color: #2e7d32; }
+        .feedback.wrong-feedback { color: #c62828; }
+
+        .next-btn {
+            margin-top: 18px;
+            padding: 12px 35px;
+            font-size: 1.2rem;
+            font-family: inherit;
+            background: #7c4dff;
+            color: white;
+            border: none;
+            border-radius: 30px;
+            cursor: pointer;
+            box-shadow: 0 4px 12px rgba(124,77,255,0.3);
+            transition: transform 0.2s;
+            display: none;
+        }
+
+        .next-btn.show { display: block; }
+        .next-btn:hover { transform: scale(1.06); }
+
+        /* Score slide */
+        .slide.score-slide {
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            text-align: center;
+            padding: 40px;
+        }
+
+        .score-slide h1 {
+            font-size: 3rem;
+            color: white;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            margin-bottom: 20px;
+        }
+
+        .score-circle {
+            width: 180px;
+            height: 180px;
+            border-radius: 50%;
+            background: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin: 20px 0;
+        }
+
+        .score-num {
+            font-size: 3.5rem;
+            color: #7c4dff;
+            font-weight: bold;
+        }
+
+        .score-label {
+            font-size: 1.1rem;
+            color: #666;
+        }
+
+        .score-message {
+            font-size: 1.8rem;
+            color: #fff8dc;
+            margin-top: 20px;
+        }
+
+        .score-sub {
+            font-size: 1.3rem;
+            color: rgba(255,255,255,0.8);
+            margin-top: 15px;
+        }
+
+        .replay-btn {
+            margin-top: 25px;
+            padding: 15px 40px;
+            font-size: 1.4rem;
+            font-family: inherit;
+            background: #ffd452;
+            color: #333;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.2);
+            transition: transform 0.2s;
+            font-weight: bold;
+        }
+
+        .replay-btn:hover { transform: scale(1.08); }
+
+        /* Progress bar */
+        .progress-bar {
+            position: absolute;
+            top: 0;
+            left: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #f093fb, #f5576c, #ffd452);
+            transition: width 0.4s ease;
+            z-index: 100;
+            border-radius: 0 3px 3px 0;
+        }
+
+        /* Score tracker */
+        .score-tracker {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 1rem;
+            color: rgba(0,0,0,0.5);
+            background: rgba(255,255,255,0.7);
+            padding: 5px 14px;
+            border-radius: 20px;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+
+<div class="slideshow">
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="score-tracker" id="scoreTracker" style="display:none;"></div>
+
+    <!-- Title Slide -->
+    <div class="slide title-slide active" id="title-slide">
+        <div class="palm">&#127796; &#127758; &#127796;</div>
+        <h1>Chloe's Bali Quiz!</h1>
+        <h2>How much do you know about my holiday?</h2>
+        <div class="subtitle">15 questions about my trip to Bali with my sister Layla, Mum and Dad</div>
+        <button class="start-btn" onclick="startQuiz()">Let's Go!</button>
+    </div>
+
+    <!-- Questions will be built by JS -->
+    <div id="quiz-container"></div>
+
+    <!-- Score Slide -->
+    <div class="slide score-slide" id="score-slide">
+        <h1>Quiz Complete!</h1>
+        <div class="score-circle">
+            <div class="score-num" id="final-score">0</div>
+            <div class="score-label">out of 15</div>
+        </div>
+        <div class="score-message" id="score-message"></div>
+        <div class="score-sub">Thanks for learning about Bali with me!</div>
+        <button class="replay-btn" onclick="resetQuiz()">Play Again!</button>
+    </div>
+</div>
+
+<script>
+const questions = [
+    {
+        image: "1.jpg",
+        question: "We just arrived! What are those tall bendy trees behind us?",
+        answers: ["Christmas trees", "Coconut palm trees", "Giant broccoli"],
+        correct: 1
+    },
+    {
+        image: "2.jpg",
+        question: "It's morning and we're being lazy! What continent is Bali on?",
+        answers: ["Europe", "Asia", "Antarctica"],
+        correct: 1
+    },
+    {
+        image: "3.jpg",
+        question: "Yum! These fancy drinks are made from tropical fruit. Which one does NOT grow in Bali?",
+        answers: ["Mango", "Dragon fruit", "Blueberries"],
+        correct: 2
+    },
+    {
+        image: "4.jpg",
+        question: "Look at that flat water behind us! What ocean is it?",
+        answers: ["The Indian Ocean", "The Pacific Ocean", "Dad's giant bathtub"],
+        correct: 0
+    },
+    {
+        image: "5.jpg",
+        question: "Bali is a beautiful island. But which country does it belong to?",
+        answers: ["Thailand", "Indonesia", "Bali is its own country"],
+        correct: 1
+    },
+    {
+        image: "6.jpg",
+        question: "How long did it take us to fly from Australia to Bali?",
+        answers: ["About 6 hours", "About 2 days", "About 15 minutes"],
+        correct: 0
+    },
+    {
+        image: "7.jpg",
+        question: "Those are my legs! What am I doing?",
+        answers: ["Standing on my head underwater!", "Being eaten by a shark", "Growing out of the pool like a plant"],
+        correct: 0
+    },
+    {
+        image: "8.jpg",
+        question: "We ate so much food! What is the famous Balinese fried rice dish called?",
+        answers: ["Nasi Goreng", "Fish and chips", "Spag bol"],
+        correct: 0
+    },
+    {
+        image: "9.jpg",
+        question: "This drink is HUGE! What is it?",
+        answers: ["The world's biggest egg", "A fresh coconut", "A baby bowling ball"],
+        correct: 1
+    },
+    {
+        image: "10.jpg",
+        question: "I'm wrapped up like a burrito! What might you spot swimming in this ocean?",
+        answers: ["Sea turtles and dolphins", "Polar bears", "Mermaids (I wish!)"],
+        correct: 0
+    },
+    {
+        image: "11.jpg",
+        question: "See that little hut in the water? What's it called in Bali?",
+        answers: ["A bale (say: bar-lay)", "A beach garage", "A fish hotel"],
+        correct: 0
+    },
+    {
+        image: "12.jpg",
+        question: "We're getting pampered! What are we having done?",
+        answers: ["Our nails painted", "Our feet tickled for fun", "A maths lesson"],
+        correct: 0
+    },
+    {
+        image: "13.jpg",
+        question: "There's a beautiful flower in my hair! What's it called?",
+        answers: ["A frangipani", "A dandelion", "A carnation"],
+        correct: 0
+    },
+    {
+        image: "14.jpg",
+        question: "I'm SO relaxed. About how many people live on the island of Bali?",
+        answers: ["About 200", "About 4 million", "About 4 billion"],
+        correct: 1
+    },
+    {
+        image: "15.jpg",
+        question: "Best holiday! What language do people speak in Bali?",
+        answers: ["French", "Balinese and Indonesian", "English only"],
+        correct: 1
+    }
+];
+
+let current = 0;
+let score = 0;
+
+function buildQuiz() {
+    const container = document.getElementById('quiz-container');
+    container.innerHTML = '';
+
+    questions.forEach((q, i) => {
+        const slide = document.createElement('div');
+        slide.className = 'slide quiz-slide';
+        slide.id = `quiz-${i}`;
+
+        let answersHTML = q.answers.map((a, ai) =>
+            `<button class="answer-btn" onclick="checkAnswer(${i}, ${ai})">${a}</button>`
+        ).join('');
+
+        slide.innerHTML = `
+            <div class="photo-side">
+                <img src="${q.image}" alt="Quiz photo ${i+1}">
+            </div>
+            <div class="question-side">
+                <div class="question-number">Question ${i+1} of 15</div>
+                <div class="question-text">${q.question}</div>
+                <div class="answers">${answersHTML}</div>
+                <div class="feedback" id="feedback-${i}"></div>
+                <button class="next-btn" id="next-${i}" onclick="nextQuestion()">${i < 14 ? 'Next Question' : 'See My Score!'}</button>
+            </div>
+        `;
+        container.appendChild(slide);
+    });
+}
+
+function startQuiz() {
+    document.getElementById('title-slide').classList.remove('active');
+    document.getElementById(`quiz-0`).classList.add('active');
+    document.getElementById('scoreTracker').style.display = 'block';
+    updateProgress();
+    updateScoreTracker();
+}
+
+function checkAnswer(qIndex, aIndex) {
+    const slide = document.getElementById(`quiz-${qIndex}`);
+    const buttons = slide.querySelectorAll('.answer-btn');
+    const feedback = document.getElementById(`feedback-${qIndex}`);
+    const nextBtn = document.getElementById(`next-${qIndex}`);
+
+    // Disable all buttons
+    buttons.forEach((btn, i) => {
+        btn.classList.add('disabled');
+        if (i === questions[qIndex].correct) {
+            btn.classList.add('show-correct');
+        }
+    });
+
+    if (aIndex === questions[qIndex].correct) {
+        buttons[aIndex].classList.add('correct');
+        feedback.textContent = "That's right! Well done!";
+        feedback.className = 'feedback correct-feedback';
+        score++;
+    } else {
+        buttons[aIndex].classList.add('wrong');
+        feedback.textContent = `Not quite! The answer is: ${questions[qIndex].answers[questions[qIndex].correct]}`;
+        feedback.className = 'feedback wrong-feedback';
+    }
+
+    nextBtn.classList.add('show');
+    updateScoreTracker();
+}
+
+function nextQuestion() {
+    document.getElementById(`quiz-${current}`).classList.remove('active');
+    current++;
+
+    if (current >= questions.length) {
+        showScore();
+    } else {
+        document.getElementById(`quiz-${current}`).classList.add('active');
+        updateProgress();
+    }
+}
+
+function updateProgress() {
+    const pct = ((current + 1) / (questions.length + 1)) * 100;
+    document.getElementById('progressBar').style.width = pct + '%';
+}
+
+function updateScoreTracker() {
+    document.getElementById('scoreTracker').textContent = `Score: ${score}`;
+}
+
+function showScore() {
+    document.getElementById('score-slide').classList.add('active');
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('progressBar').style.width = '100%';
+    document.getElementById('scoreTracker').style.display = 'none';
+
+    const msg = document.getElementById('score-message');
+    if (score >= 13) msg.textContent = "Amazing! You're a Bali expert!";
+    else if (score >= 10) msg.textContent = "Great job! You learned heaps!";
+    else if (score >= 7) msg.textContent = "Good effort! You know lots about Bali!";
+    else msg.textContent = "Nice try! Now you know more about Bali!";
+}
+
+function resetQuiz() {
+    current = 0;
+    score = 0;
+    document.getElementById('score-slide').classList.remove('active');
+    buildQuiz();
+    document.getElementById('title-slide').classList.add('active');
+    document.getElementById('scoreTracker').style.display = 'none';
+    document.getElementById('progressBar').style.width = '0%';
+}
+
+// Build on load
+buildQuiz();
+</script>
+
+</body>
+</html>
